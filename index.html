@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Last Man Standing Run 2026</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Space+Mono:wght@400;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+<style>
+  :root{
+    --bg: #0d0f0a;
+    --surface: #171912;
+    --surface-2: #1e2116;
+    --line: #383c2b;
+    --text: #f2f0e6;
+    --text-dim: #a3a394;
+    --lime: #8fbb5e;
+    --red: #d97b3f;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  html{scroll-behavior:smooth;}
+  body{
+    background:var(--bg);
+    color:var(--text);
+    font-family:'Inter', sans-serif;
+    line-height:1.5;
+  }
+  .display{
+    font-family:'Bebas Neue', sans-serif;
+    letter-spacing:0.02em;
+    text-transform:uppercase;
+    line-height:0.95;
+  }
+  .mono{
+    font-family:'Space Mono', monospace;
+  }
+  a{color:inherit;}
+
+  /* ---------- background texture: repeating hour ticks ---------- */
+  .ticks{
+    position:fixed; inset:0; z-index:-1; opacity:0.5;
+    background-image: repeating-linear-gradient(90deg, var(--line) 0 1px, transparent 1px 80px);
+  }
+
+  header{
+    max-width:1100px; margin:0 auto; padding:28px 24px 0;
+    display:flex; justify-content:space-between; align-items:center;
+  }
+  .badge{
+    font-family:'Space Mono', monospace;
+    font-size:12px; letter-spacing:0.12em;
+    color:var(--lime); border:1px solid var(--lime);
+    padding:5px 10px; border-radius:2px;
+    text-transform:uppercase;
+  }
+  header .edition{ color:var(--text-dim); font-size:13px; font-family:'Space Mono', monospace; }
+
+  /* ---------- HERO ---------- */
+  .hero{
+    max-width:1100px; margin:0 auto; padding:70px 24px 40px;
+    position:relative;
+  }
+  .hero h1{
+    font-size:clamp(56px, 11vw, 140px);
+    color:var(--text);
+  }
+  .hero h1 span{ color:var(--lime); }
+  .hero .sub{
+    margin-top:18px; max-width:560px;
+    font-size:18px; color:var(--text-dim);
+  }
+  .hero .todo-note{
+    margin-top:22px; font-family:'Space Mono',monospace; font-size:12px;
+    color:var(--red); border:1px dashed var(--red); padding:10px 14px; display:inline-block;
+    max-width:640px;
+  }
+
+  /* clock signature element */
+  .clock-wrap{
+    position:absolute; right:24px; top:60px;
+    width:170px; height:170px;
+    display:none;
+  }
+  @media(min-width:820px){ .clock-wrap{ display:block; } }
+  .clock{ width:100%; height:100%; }
+  .clock circle.face{ fill:none; stroke:var(--line); stroke-width:1.5; }
+  .clock line.tick{ stroke:var(--text-dim); stroke-width:1.5; }
+  .clock line.tick.hour{ stroke:var(--lime); stroke-width:2.5; }
+  .clock text{ fill:var(--text-dim); font-family:'Space Mono',monospace; font-size:10px; }
+
+  /* ---------- STATS STRIP ---------- */
+  .stats{
+    max-width:1100px; margin:20px auto 0; padding:0 24px;
+    display:grid; grid-template-columns:repeat(auto-fit,minmax(140px,1fr));
+    border-top:1px solid var(--line); border-bottom:1px solid var(--line);
+  }
+  .stat{
+    padding:22px 18px; border-right:1px solid var(--line);
+  }
+  .stat:last-child{ border-right:none; }
+  .stat .n{
+    font-family:'Space Mono', monospace; font-weight:700;
+    font-size:28px; color:var(--lime);
+  }
+  .stat .l{
+    margin-top:4px; font-size:12px; letter-spacing:0.08em;
+    text-transform:uppercase; color:var(--text-dim);
+  }
+
+  /* ---------- SECTIONS ---------- */
+  section{ max-width:1100px; margin:0 auto; padding:64px 24px; }
+  .eyebrow{
+    font-family:'Space Mono', monospace; font-size:12px; letter-spacing:0.14em;
+    color:var(--lime); text-transform:uppercase; margin-bottom:10px;
+  }
+  h2.display{ font-size:clamp(32px,5vw,52px); margin-bottom:22px; }
+
+  /* map */
+  #map{
+    width:100%; height:520px; border-radius:4px; border:1px solid var(--line);
+    background:var(--surface);
+  }
+  .map-actions{
+    margin-top:16px; display:flex; gap:12px; flex-wrap:wrap; align-items:center;
+  }
+  .btn{
+    display:inline-flex; align-items:center; gap:8px;
+    background:var(--lime); color:#0f1216; font-weight:600;
+    font-family:'Inter',sans-serif; font-size:14px;
+    padding:13px 22px; border-radius:2px; text-decoration:none;
+    border:none; cursor:pointer;
+    transition:transform .15s ease;
+  }
+  .btn:hover{ transform:translateY(-1px); }
+  .btn.secondary{
+    background:transparent; color:var(--text); border:1px solid var(--line);
+  }
+  .map-hint{ color:var(--text-dim); font-size:13px; font-family:'Space Mono',monospace; }
+
+  /* how it works */
+  .rules{
+    display:grid; gap:0; grid-template-columns:repeat(auto-fit,minmax(230px,1fr));
+    border-top:1px solid var(--line);
+  }
+  .rule{
+    padding:26px 22px 30px; border-bottom:1px solid var(--line); border-right:1px solid var(--line);
+  }
+  .rule:nth-last-child(-n+1){ border-right:none; }
+  .rule .num{ font-family:'Space Mono',monospace; color:var(--lime); font-size:13px; }
+  .rule h3{ font-family:'Bebas Neue',sans-serif; font-size:24px; margin:8px 0 8px; letter-spacing:0.02em; }
+  .rule p{ color:var(--text-dim); font-size:14px; }
+
+  /* details table */
+  .details{
+    display:grid; grid-template-columns:1fr; gap:0;
+    border:1px solid var(--line); border-radius:4px; overflow:hidden;
+  }
+  .row{
+    display:grid; grid-template-columns:180px 1fr;
+    border-bottom:1px solid var(--line);
+  }
+  .row:last-child{ border-bottom:none; }
+  .row .k{
+    padding:16px 18px; background:var(--surface-2);
+    font-family:'Space Mono',monospace; font-size:12px; letter-spacing:0.06em;
+    color:var(--text-dim); text-transform:uppercase;
+  }
+  .row .v{ padding:16px 18px; font-size:15px; }
+
+  footer{
+    max-width:1100px; margin:0 auto; padding:40px 24px 60px;
+    border-top:1px solid var(--line);
+    display:flex; justify-content:space-between; flex-wrap:wrap; gap:12px;
+    color:var(--text-dim); font-size:13px; font-family:'Space Mono',monospace;
+  }
+</style>
+</head>
+<body>
+<div class="ticks"></div>
+
+<header>
+  <div class="badge">Last Man Standing</div>
+  <div class="edition">Ausgabe 2026</div>
+</header>
+
+<section class="hero">
+  <div class="clock-wrap">
+    <svg class="clock" viewBox="0 0 170 170">
+      <circle class="face" cx="85" cy="85" r="70"/>
+      <g id="clockTicks"></g>
+      <text x="85" y="24" text-anchor="middle">JEDE</text>
+      <text x="85" y="150" text-anchor="middle">STUNDE</text>
+    </svg>
+  </div>
+  <h1 class="display">Last Man<br><span>Standing</span> Run</h1>
+  <p class="sub">Eine Runde. Jede volle Stunde. Immer wieder — bis nur noch eine Person übrig ist. Hier findet ihr den offiziellen Streckenverlauf zum Ansehen und Herunterladen.</p>
+</section>
+
+<div class="stats">
+  <div class="stat"><div class="n">6,08 km</div><div class="l">Länge pro Runde</div></div>
+  <div class="stat"><div class="n">60 min</div><div class="l">Zeit pro Runde</div></div>
+  <div class="stat"><div class="n">+14 m</div><div class="l">Anstieg pro Runde</div></div>
+  <div class="stat"><div class="n">1</div><div class="l">Gewinner:in</div></div>
+</div>
+
+<section id="strecke">
+  <div class="eyebrow">Die Strecke</div>
+  <h2 class="display">Streckenverlauf</h2>
+  <div id="map"></div>
+  <div class="map-actions">
+    <a class="btn" href="route.gpx" download>GPX-Datei herunterladen</a>
+    <a class="btn secondary" href="https://www.komoot.de/tour" target="_blank" rel="noopener" id="komootLink" style="display:none;">Auf Komoot ansehen</a>
+    <span class="map-hint">funktioniert mit Garmin, Komoot, Strava &amp; jeder GPX-fähigen Uhr/App</span>
+  </div>
+</section>
+
+<section id="ablauf">
+  <div class="eyebrow">Format</div>
+  <h2 class="display">So funktioniert's</h2>
+  <div class="rules">
+    <div class="rule">
+      <div class="num">01</div>
+      <h3>Eine Runde</h3>
+      <p>Eine 6,1&nbsp;km Runde im Herzen von Düsseldorf.</p>
+    </div>
+    <div class="rule">
+      <div class="num">02</div>
+      <h3>Im Stundentakt</h3>
+      <p>Zu jeder vollen Stunde beginnt eine neue Runde. Du hast 60 Minuten sie zu schaffen.</p>
+    </div>
+    <div class="rule">
+      <div class="num">03</div>
+      <h3>Rest ist Pause</h3>
+      <p>Die Zeit bis zur nächsten vollen Stunde ist Erholung.</p>
+    </div>
+    <div class="rule">
+      <div class="num">04</div>
+      <h3>Last One Standing</h3>
+      <p>Das Rennen endet, wenn nur noch eine Person übrig bleibt.</p>
+    </div>
+  </div>
+</section>
+
+<section id="basecamp">
+  <div class="eyebrow">Basecamp</div>
+  <h2 class="display">Übersicht vor Ort</h2>
+  <img src="camp-grafik.png" alt="Übersichtsgrafik des Basecamps mit Start/Ziel, Verpflegung, Toiletten, Orgazelt, Orgavan, Medaillenwand und Athlete Zone" style="width:100%; height:auto; border-radius:4px; border:1px solid var(--line); display:block;">
+</section>
+
+<section id="details">
+  <div class="eyebrow">Event-Infos</div>
+  <h2 class="display">Details</h2>
+  <div class="details">
+    <div class="row"><div class="k">Datum</div><div class="v">19.09.2026</div></div>
+    <div class="row"><div class="k">Check-In</div><div class="v">08:30 Uhr</div></div>
+    <div class="row"><div class="k">Start Rennen</div><div class="v">10:00 Uhr</div></div>
+    <div class="row"><div class="k">Anmeldung</div><div class="v"><a href="https://www.tickettailor.com/events/lastmanstandingrundsseldorf/2164066" target="_blank" rel="noopener" style="color:var(--lime);">Jetzt anmelden</a></div></div>
+    <div class="row"><div class="k">Kontakt</div><div class="v"><a href="mailto:lastmanstandingrun@gmail.com" style="color:var(--lime);">lastmanstandingrun@gmail.com</a></div></div>
+  </div>
+</section>
+
+<footer>
+  <div>Last Man Standing Run 2026</div>
+  <div>Streckendaten via GPX · <a href="route.gpx" download style="color:var(--lime)">GPX herunterladen</a></div>
+</footer>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+  // draw hour-clock ticks (signature element)
+  const ticksGroup = document.getElementById('clockTicks');
+  const cx = 85, cy = 85, rOuter = 70, rInner = 60, rInnerHour = 52;
+  for(let i=0;i<60;i++){
+    const isHour = i % 5 === 0;
+    const angle = (i/60) * 2*Math.PI - Math.PI/2;
+    const rI = isHour ? rInnerHour : rInner;
+    const x1 = cx + rOuter*Math.cos(angle), y1 = cy + rOuter*Math.sin(angle);
+    const x2 = cx + rI*Math.cos(angle), y2 = cy + rI*Math.sin(angle);
+    const line = document.createElementNS('http://www.w3.org/2000/svg','line');
+    line.setAttribute('x1',x1); line.setAttribute('y1',y1);
+    line.setAttribute('x2',x2); line.setAttribute('y2',y2);
+    line.setAttribute('class', isHour ? 'tick hour' : 'tick');
+    ticksGroup.appendChild(line);
+  }
+
+  // ---- map ----
+  const points = [[51.196057, 6.803163], [51.196044, 6.803245], [51.196121, 6.803214], [51.196211, 6.803178], [51.196412, 6.803231], [51.196468, 6.803261], [51.196541, 6.803359], [51.196752, 6.803601], [51.197129, 6.803891], [51.19721, 6.803923], [51.197423, 6.80392], [51.197535, 6.803852], [51.197727, 6.803683], [51.197754, 6.803655], [51.197935, 6.803464], [51.198018, 6.803374], [51.19818, 6.803206], [51.198245, 6.803185], [51.198302, 6.803264], [51.198329, 6.803364], [51.19835, 6.803475], [51.198433, 6.80393], [51.198494, 6.804243], [51.198575, 6.804577], [51.198732, 6.805139], [51.198762, 6.805229], [51.198804, 6.805353], [51.19893, 6.80558], [51.199097, 6.805881], [51.199334, 6.806225], [51.199304, 6.806311], [51.199196, 6.806518], [51.199188, 6.806678], [51.199171, 6.807], [51.199165, 6.807349], [51.199162, 6.807586], [51.199038, 6.80758], [51.19879, 6.807568], [51.19879, 6.80762], [51.198699, 6.807689], [51.198676, 6.808432], [51.198673, 6.80855], [51.198591, 6.808691], [51.198521, 6.808717], [51.19843, 6.808785], [51.198306, 6.808989], [51.198008, 6.809266], [51.197911, 6.809413], [51.197876, 6.809497], [51.197841, 6.809579], [51.197799, 6.809694], [51.197696, 6.810151], [51.197645, 6.810196], [51.197557, 6.810246], [51.197528, 6.810262], [51.197473, 6.810294], [51.197448, 6.810194], [51.197415, 6.810213], [51.197346, 6.809914], [51.197213, 6.809917], [51.196777, 6.809927], [51.196776, 6.809823], [51.19641, 6.80983], [51.196409, 6.809794], [51.196407, 6.809688], [51.19634, 6.809688], [51.195865, 6.809691], [51.195752, 6.809692], [51.195751, 6.809664], [51.195655, 6.809665], [51.195625, 6.809623], [51.195602, 6.809595], [51.195546, 6.809523], [51.195348, 6.809531], [51.195293, 6.809538], [51.195109, 6.809673], [51.195005, 6.809749], [51.194829, 6.809784], [51.194531, 6.809691], [51.194005, 6.8097], [51.194066, 6.809293], [51.194066, 6.808937], [51.193997, 6.808222], [51.194, 6.808102], [51.194005, 6.807869], [51.194102, 6.807308], [51.194318, 6.806719], [51.194383, 6.806504], [51.194479, 6.805951], [51.194615, 6.805593], [51.19476, 6.805358], [51.194878, 6.805167], [51.194847, 6.805044], [51.194679, 6.804809], [51.194147, 6.804472], [51.194019, 6.80451], [51.193965, 6.804521], [51.193906, 6.804461], [51.193798, 6.80439], [51.193354, 6.804421], [51.193218, 6.804522], [51.19318, 6.805218], [51.193164, 6.805612], [51.19316, 6.805722], [51.193174, 6.806096], [51.193151, 6.806424], [51.192931, 6.807223], [51.192866, 6.807845], [51.192771, 6.808262], [51.192639, 6.808787], [51.192535, 6.809381], [51.192369, 6.810527], [51.192323, 6.810883], [51.192299, 6.8114], [51.192262, 6.812296], [51.192287, 6.812684], [51.192304, 6.812943], [51.19222, 6.812937], [51.190888, 6.812904], [51.190683, 6.812874], [51.190504, 6.812724], [51.190365, 6.812517], [51.190328, 6.81237], [51.190307, 6.812389], [51.190286, 6.812407], [51.190119, 6.812555], [51.190069, 6.812604], [51.189996, 6.812519], [51.190018, 6.812368], [51.189962, 6.811965], [51.189813, 6.810358], [51.189783, 6.810034], [51.189647, 6.80944], [51.189589, 6.809066], [51.189572, 6.808544], [51.189709, 6.806721], [51.18969, 6.806346], [51.189599, 6.806147], [51.189501, 6.806044], [51.189397, 6.805989], [51.188732, 6.805834], [51.188612, 6.805806], [51.187247, 6.805461], [51.186459, 6.805262], [51.186287, 6.805225], [51.186172, 6.805199], [51.185625, 6.805018], [51.185194, 6.804876], [51.184942, 6.804797], [51.184619, 6.804754], [51.18327, 6.804255], [51.182932, 6.804253], [51.182655, 6.804316], [51.182388, 6.804419], [51.182206, 6.804489], [51.182202, 6.804452], [51.18212, 6.803741], [51.182118, 6.803689], [51.182488, 6.803645], [51.182659, 6.803628], [51.183044, 6.80359], [51.183254, 6.803622], [51.184613, 6.804043], [51.186038, 6.804477], [51.186603, 6.804649], [51.186904, 6.804739], [51.187488, 6.804899], [51.187801, 6.804984], [51.18791, 6.804942], [51.188411, 6.804911], [51.188606, 6.804892], [51.188769, 6.805046], [51.189297, 6.80518], [51.189636, 6.805266], [51.189889, 6.803642], [51.190125, 6.80283], [51.19016, 6.802766], [51.191139, 6.801786], [51.191254, 6.801688], [51.191516, 6.801465], [51.191634, 6.801408], [51.19168, 6.80189], [51.191665, 6.802], [51.191576, 6.802208], [51.191594, 6.802315], [51.191637, 6.8024], [51.191849, 6.802706], [51.191975, 6.80276], [51.192205, 6.802771], [51.192236, 6.802801], [51.192329, 6.802891], [51.192395, 6.802916], [51.192434, 6.802974], [51.192526, 6.803337], [51.192642, 6.803491], [51.192818, 6.803727], [51.192919, 6.803966], [51.192964, 6.804135], [51.1931, 6.804226], [51.19322, 6.804305], [51.193354, 6.804421], [51.193798, 6.80439], [51.193906, 6.804461], [51.193965, 6.804521], [51.194019, 6.80451], [51.194147, 6.804472], [51.194679, 6.804809], [51.194763, 6.804824], [51.194888, 6.804845], [51.194957, 6.80478], [51.195055, 6.804755], [51.195103, 6.804855], [51.195128, 6.804824], [51.195147, 6.80485], [51.195166, 6.80489], [51.195177, 6.804953], [51.195371, 6.80483], [51.195537, 6.804606], [51.195692, 6.804237], [51.195699, 6.804198], [51.195789, 6.803672], [51.196044, 6.803245]];
+
+  const map = L.map('map', { scrollWheelZoom:false });
+
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> Mitwirkende',
+    maxZoom: 19
+  }).addTo(map);
+
+  const line = L.polyline(points, { color: '#8fbb5e', weight: 4, opacity: 0.95 }).addTo(map);
+  map.fitBounds(line.getBounds(), { padding:[24,24] });
+
+  const startIcon = L.divIcon({
+    className:'', html:'<div style="width:14px;height:14px;background:#8fbb5e;border:2px solid #0d0f0a;border-radius:50%;"></div>',
+    iconSize:[14,14], iconAnchor:[7,7]
+  });
+  L.marker(points[0], { icon:startIcon }).addTo(map).bindPopup('Start / Ziel');
+</script>
+
+</body>
+</html>
