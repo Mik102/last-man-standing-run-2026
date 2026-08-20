@@ -94,12 +94,12 @@
   .stats{
     max-width:1100px; margin:20px auto 0; padding:0 24px;
     display:grid; grid-template-columns:repeat(auto-fit,minmax(140px,1fr));
+    gap:1px; background:var(--line);
     border-top:1px solid var(--line); border-bottom:1px solid var(--line);
   }
   .stat{
-    padding:22px 18px; border-right:1px solid var(--line);
+    padding:22px 18px; background:var(--bg);
   }
-  .stat:last-child{ border-right:none; }
   .stat .n{
     font-family:'Space Mono', monospace; font-weight:700;
     font-size:28px; color:var(--lime);
@@ -122,6 +122,9 @@
     width:100%; height:520px; border-radius:4px; border:1px solid var(--line);
     background:var(--surface);
   }
+  @media(max-width:600px){
+    #map{ height:360px; }
+  }
   .map-actions{
     margin-top:16px; display:flex; gap:12px; flex-wrap:wrap; align-items:center;
   }
@@ -141,13 +144,13 @@
 
   /* how it works */
   .rules{
-    display:grid; gap:0; grid-template-columns:repeat(auto-fit,minmax(230px,1fr));
-    border-top:1px solid var(--line);
+    display:grid; gap:1px; grid-template-columns:repeat(auto-fit,minmax(230px,1fr));
+    background:var(--line);
+    border-top:1px solid var(--line); border-bottom:1px solid var(--line);
   }
   .rule{
-    padding:26px 22px 30px; border-bottom:1px solid var(--line); border-right:1px solid var(--line);
+    padding:26px 22px 30px; background:var(--bg);
   }
-  .rule:nth-last-child(-n+1){ border-right:none; }
   .rule .num{ font-family:'Space Mono',monospace; color:var(--lime); font-size:13px; }
   .rule h3{ font-family:'Bebas Neue',sans-serif; font-size:24px; margin:8px 0 8px; letter-spacing:0.02em; }
   .rule p{ color:var(--text-dim); font-size:14px; }
@@ -158,7 +161,7 @@
     border:1px solid var(--line); border-radius:4px; overflow:hidden;
   }
   .row{
-    display:grid; grid-template-columns:180px 1fr;
+    display:grid; grid-template-columns:180px minmax(0,1fr);
     border-bottom:1px solid var(--line);
   }
   .row:last-child{ border-bottom:none; }
@@ -167,7 +170,11 @@
     font-family:'Space Mono',monospace; font-size:12px; letter-spacing:0.06em;
     color:var(--text-dim); text-transform:uppercase;
   }
-  .row .v{ padding:16px 18px; font-size:15px; }
+  .row .v{ padding:16px 18px; font-size:15px; overflow-wrap:anywhere; }
+  @media(max-width:480px){
+    .row{ grid-template-columns:1fr; }
+    .row .k{ border-bottom:1px solid var(--line); }
+  }
 
   footer{
     max-width:1100px; margin:0 auto; padding:40px 24px 60px;
